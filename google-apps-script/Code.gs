@@ -272,10 +272,11 @@ function izin(data) {
   return jsonOutput({ status: "success", message: "Pengajuan " + data.jenis + " berhasil dikirim." });
 }
 
-// Input izin/sakit/cuti oleh admin (PPK/Operator/Kepegawaian) atas nama pegawai.
+// Input izin/sakit/cuti atas nama pegawai. Kewenangan: PPK + Operator Kepegawaian.
+// Operator Keuangan dan pemantau TIDAK berwenang (sama dengan tampilan di panel admin).
 // Foto surat WAJIB. Ditandai "[diinput oleh <peran>]" di kolom Alasan.
 function inputIzinAdmin(data) {
-  if (!cekStaf(data)) return jsonOutput({ status: "error", message: "Email atau password salah." });
+  if (!cekAdminAtauOperator(data)) return jsonOutput({ status: "error", message: "Anda tidak berwenang menginput izin/sakit/cuti." });
   if (!data.nama || !String(data.nama).trim()) return jsonOutput({ status: "error", message: "Pegawai wajib dipilih." });
   if (JENIS_IZIN.indexOf(data.jenis) === -1) return jsonOutput({ status: "error", message: "Jenis ketidakhadiran tidak valid." });
   if (!data.tglMulai) return jsonOutput({ status: "error", message: "Tanggal mulai wajib diisi." });
@@ -283,7 +284,7 @@ function inputIzinAdmin(data) {
   if (!data.foto) return jsonOutput({ status: "error", message: "Foto surat wajib dilampirkan." });
   const now = new Date();
   const fotoUrl = simpanFoto(data.foto, String(data.nama).trim(), "surat", now);
-  const peran = cekAdmin(data) ? "PPK" : (cekOperator(data) ? "Operator" : "Kepegawaian");
+  const peran = cekAdmin(data) ? "PPK" : "Operator Kepegawaian";
   const alasan = String(data.alasan).trim() + " [diinput oleh " + peran + "]";
   getSheetIzin().appendRow([
     now, data.deviceId || "", String(data.nama).trim(), data.nip || "", data.jenis,
@@ -392,8 +393,8 @@ function gantiPasswordSendiri(data) {
   }
   const p = props();
   if (cekAdmin(data)) { p.setProperty("ADMIN_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password PPK diperbarui.", role: "ppk" }); }
-  if (cekOperator(data)) { p.setProperty("OPERATOR_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password Operator diperbarui.", role: "operator" }); }
-  if (cekKepegawaian(data)) { p.setProperty("KEPEGAWAIAN_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password Kepegawaian diperbarui.", role: "kepegawaian" }); }
+  if (cekOperator(data)) { p.setProperty("OPERATOR_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password Operator Kepegawaian diperbarui.", role: "operator" }); }
+  if (cekKepegawaian(data)) { p.setProperty("KEPEGAWAIAN_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password Operator Keuangan diperbarui.", role: "kepegawaian" }); }
   const pm = cekPemantauRole(data);
   if (pm) {
     const cfg = PEMANTAU.filter(function (r) { return r.role === pm; })[0];
@@ -437,7 +438,16 @@ function adminDataMaster(data) {
   // Baca data master (dipakai dashboard kontrak). Staf + pemantau (read-only).
   // PJLP (cekPerangkat) TIDAK memakai fungsi ini dan tidak pernah mengirim data ini ke device biasa.
   if (!cekLihat(data)) return jsonOutput({ status: "error", message: "Email atau password salah." });
-  return jsonOutput({ status: "success", master: getDataMaster() });
+  const master = getDataMaster();
+  // Pemantau (Wadir II/BAU/Direktur) hanya memantau kehadiran & jurnal. NIK, NPWP,
+  // rekening, HPS/negosiasi, dan honorarium TIDAK dikirim ke mereka - cukup kolom
+  // yang dipakai panel "Kontrak Segera Berakhir".
+  if (!cekStaf(data) && cekPemantau(data)) {
+    return jsonOutput({ status: "success", master: master.map(function (m) {
+      return { nip: m.nip, nama: m.nama, jabatan2026: m.jabatan2026, kontrakMulai: m.kontrakMulai, kontrakSelesai: m.kontrakSelesai };
+    }), terbatas: true });
+  }
+  return jsonOutput({ status: "success", master: master });
 }
 function simpanDataMaster(data) {
   if (!cekStaf(data)) return jsonOutput({ status: "error", message: "Email atau password salah." });
@@ -457,7 +467,9 @@ function simpanDataMaster(data) {
 
 /* ============== REGISTER DOKUMEN PENGADAAN (admin-only, referensi) ============== */
 function adminRegisterDokumen(data) {
-  if (!cekLihat(data)) return jsonOutput({ status: "error", message: "Email atau password salah." });
+  // Register dokumen pengadaan = referensi internal staf (PPK/Operator Kepegawaian/
+  // Operator Keuangan). Pemantau tidak berwenang, sesuai tab yang disembunyikan.
+  if (!cekStaf(data)) return jsonOutput({ status: "error", message: "Anda tidak berwenang membuka register dokumen." });
   const values = getSheetRegisterDokumen().getDataRange().getValues();
   const headers = values.shift();
   const out = values.map(function (row) {
