@@ -108,6 +108,12 @@
     // "Ganti Password Saya" untuk semua non-PPK (Operator/Kepegawaian/pemantau).
     var kotakGantiPw = $("kotak-ganti-pw");
     if (kotakGantiPw) kotakGantiPw.classList.toggle("hidden", role === "ppk");
+    // Sembunyikan semua elemen (KPI/panel) yang bukan kewenangan role ini.
+    // Setiap elemen menandai role yang boleh melihatnya lewat atribut data-roles.
+    document.querySelectorAll("[data-roles]").forEach(function (el) {
+      var boleh = el.getAttribute("data-roles").split(/\s+/);
+      el.classList.toggle("hidden", boleh.indexOf(role) === -1);
+    });
   }
 
   function pegawaiAktifUnik() {
@@ -117,6 +123,18 @@
     function bukanPjlp(d) { return d.role === "PPK" || (d.jenis && d.jenis !== "PJLP"); }
     var terlihat = {}, unik = [];
     semuaPerangkat.filter(function (d) { return d.status === "disetujui" && !bukanPjlp(d); }).forEach(function (d) {
+      var kunci = d.nip ? "nip:" + String(d.nip).trim() : "dev:" + d.deviceId;
+      if (terlihat[kunci]) return;
+      terlihat[kunci] = true; unik.push(d);
+    });
+    return unik;
+  }
+
+  function pegawaiWajibJurnal() {
+    // Semua pegawai disetujui (PJLP + PPPK paruh/penuh waktu) kecuali perangkat ber-role PPK.
+    // PPPK tidak absen, tapi tetap wajib mengisi jurnal harian.
+    var terlihat = {}, unik = [];
+    semuaPerangkat.filter(function (d) { return d.status === "disetujui" && d.role !== "PPK"; }).forEach(function (d) {
       var kunci = d.nip ? "nip:" + String(d.nip).trim() : "dev:" + d.deviceId;
       if (terlihat[kunci]) return;
       terlihat[kunci] = true; unik.push(d);
@@ -258,25 +276,102 @@
     }).join("") + "</ul>";
   }
 
+  function renderJurnalHariIni(jurnalRows) {
+    var hari = hariIniStr(), el = $("dash-jurnal-belum"), sudah = {};
+    jurnalRows.forEach(function (r) {
+      if (String(r["Tanggal"] || "").substring(0, 10) !== hari) return;
+      var nip = String(r["NIP/ID"] || "").trim(), dev = String(r["Device ID"] || "").trim();
+      if (nip) sudah["nip:" + nip] = true;
+      if (dev) sudah["dev:" + dev] = true;
+    });
+    var wajib = pegawaiWajibJurnal();
+    var belum = wajib.filter(function (d) {
+      var kNip = d.nip ? "nip:" + String(d.nip).trim() : "";
+      return !(kNip && sudah[kNip]) && !sudah["dev:" + d.deviceId];
+    });
+    if ($("kpi-jurnal")) $("kpi-jurnal").textContent = Math.max(0, wajib.length - belum.length);
+    if (!el) return;
+    if (!belum.length) { daftarKosong(el, "Semua pegawai sudah mengisi jurnal hari ini. \uD83C\uDF89"); return; }
+    el.innerHTML = '<ul class="dash-list">' + belum.map(function (d) {
+      return "<li><span>" + esc(d.nama) + '</span><span class="mnt-warn">' + esc(d.jenis || "PJLP") + "</span></li>";
+    }).join("") + "</ul>";
+  }
+
+  // Tarif iuran/potongan - sama dengan dokumen BPJS & Slip Gaji.
+  var RATE = { kesPemberi: 0.04, kesPekerja: 0.01, jht: 0.037, jp: 0.02, jkk: 0.0024, jkm: 0.003, pph21: 0.02 };
+  function angkaRp(v) { return parseInt(String(v == null ? "" : v).replace(/[^\d]/g, ""), 10) || 0; }
+
+  function renderKeuangan() {
+    var t = { honor: 0, kesPemberi: 0, kesPekerja: 0, jht: 0, jp: 0, jkk: 0, jkm: 0, pph21: 0 }, kosong = [];
+    dataMaster.forEach(function (m) {
+      var h = angkaRp(m.honorariumBulanan);
+      if (!h) { kosong.push(m.nama || "-"); return; }
+      t.honor += h;
+      t.kesPemberi += Math.round(h * RATE.kesPemberi);
+      t.kesPekerja += Math.round(h * RATE.kesPekerja);
+      t.jht += Math.round(h * RATE.jht);
+      t.jp += Math.round(h * RATE.jp);
+      t.jkk += Math.round(h * RATE.jkk);
+      t.jkm += Math.round(h * RATE.jkm);
+      t.pph21 += Math.round(h * RATE.pph21);
+    });
+    var bebanPemberi = t.kesPemberi + t.jht + t.jp + t.jkk + t.jkm; // 10,24%
+    var potonganPekerja = t.kesPekerja + t.pph21;                   // 3%
+    if ($("kpi-gaji")) $("kpi-gaji").textContent = rupiahFmt(t.honor);
+    if ($("kpi-potongan")) $("kpi-potongan").textContent = rupiahFmt(potonganPekerja);
+    if ($("kpi-bpjs")) $("kpi-bpjs").textContent = rupiahFmt(bebanPemberi);
+
+    var elSpm = $("dash-spm");
+    if (elSpm) {
+      if (!t.honor) daftarKosong(elSpm, "Honorarium Bulanan belum diisi di Data PJLP.");
+      else {
+        var rows = [
+          ["Honorarium bruto", t.honor],
+          ["BPJS Kes. 4% pemberi kerja (811154)", t.kesPemberi],
+          ["BPJS Kes. 1% pekerja (811153)", t.kesPekerja],
+          ["JHT 3,7% + JP 2% + JKK 0,24% + JKM 0,30%", t.jht + t.jp + t.jkk + t.jkm],
+          ["PPh 21 2% (potongan pekerja)", t.pph21],
+          ["Total beban pemberi kerja (10,24%)", bebanPemberi],
+          ["Total potongan pekerja (3%)", potonganPekerja]
+        ];
+        elSpm.innerHTML = '<ul class="dash-list">' + rows.map(function (x) {
+          return "<li><span>" + esc(x[0]) + "</span><span>Rp " + rupiahFmt(x[1]) + "</span></li>";
+        }).join("") + "</ul>";
+      }
+    }
+    var elKosong = $("dash-honor-kosong");
+    if (elKosong) {
+      if (!kosong.length) daftarKosong(elKosong, "Semua Data PJLP sudah punya Honorarium Bulanan. \uD83C\uDF89");
+      else elKosong.innerHTML = '<ul class="dash-list">' + kosong.map(function (n) {
+        return "<li><span>" + esc(n) + '</span><span class="mnt-bad">Belum diisi</span></li>';
+      }).join("") + "</ul>";
+    }
+  }
+
   function muatDashboard() {
     $("dash-tanggal").textContent = "Data per " + hariIniStr();
-    ["dash-izin-aktif", "dash-tindakan", "dash-kontrak", "dash-ringkasan"].forEach(function (id) { $(id).innerHTML = "Memuat..."; });
+    var PANEL_DASH = ["dash-izin-aktif", "dash-tindakan", "dash-jurnal-belum", "dash-kontrak", "dash-spm", "dash-honor-kosong", "dash-ringkasan"];
+    PANEL_DASH.forEach(function (id) { if ($(id)) $(id).innerHTML = "Memuat..."; });
     Promise.all([
       API.post({ action: "rekapAbsensi", adminPassword: password, deviceId: "" }),
       API.post({ action: "rekapIzin", adminPassword: password, deviceId: "" }),
-      API.post({ action: "adminDataMaster", email: email, password: password, deviceId: "" })
+      API.post({ action: "adminDataMaster", email: email, password: password, deviceId: "" }),
+      API.post({ action: "rekapJurnal", adminPassword: password, deviceId: "" })
     ]).then(function (r) {
       var abs = (r[0] && r[0].data) || [];
       var izin = (r[1] && r[1].data) || [];
+      var jur = (r[3] && r[3].data) || [];
       if (r[2] && r[2].status === "success") dataMaster = r[2].master || [];
       var totalAktif = pegawaiAktifUnik().length;
       renderKpiHariIni(abs, totalAktif);
       renderIzinAktif(izin);
       renderTindakan();
+      renderJurnalHariIni(jur);
       renderKontrak();
+      renderKeuangan();
       renderRingkasanBulan(abs);
     }).catch(function (err) {
-      ["dash-izin-aktif", "dash-tindakan", "dash-kontrak", "dash-ringkasan"].forEach(function (id) { daftarKosong($(id), "Gagal memuat: " + err.message); });
+      PANEL_DASH.forEach(function (id) { if ($(id)) daftarKosong($(id), "Gagal memuat: " + err.message); });
     });
   }
 
@@ -354,6 +449,21 @@
       if (target === "register" && !dataRegister.length) muatRegisterDokumen();
     });
   });
+
+  /* ---------- Sidebar mobile: buka/tutup (desktop selalu tampil) ---------- */
+  (function () {
+    var sb = $("admin-sidebar"), bd = $("admin-backdrop"), btn = $("btn-menu"), btnTutup = $("btn-tutup-menu");
+    if (!sb || !bd) return;
+    function buka() { sb.classList.add("buka"); bd.classList.add("buka"); }
+    function tutup() { sb.classList.remove("buka"); bd.classList.remove("buka"); }
+    if (btn) btn.addEventListener("click", buka);
+    if (btnTutup) btnTutup.addEventListener("click", tutup);
+    bd.addEventListener("click", tutup);
+    document.querySelectorAll(".admin-sidebar .tab[data-dash], .admin-sidebar-footer a").forEach(function (el) {
+      el.addEventListener("click", tutup);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") tutup(); });
+  })();
 
   /* ---------- Lokasi saya (best-of-N agar titik kampus presisi) ---------- */
   $("btn-lokasi-saya").addEventListener("click", function () {

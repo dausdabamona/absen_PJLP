@@ -443,6 +443,21 @@
     $("login-pesan").textContent = "Sesi berakhir, masuk lagi.";
   });
 
+  /* ---------- Sidebar mobile: buka/tutup (desktop selalu tampil) ---------- */
+  (function () {
+    var sb = $("admin-sidebar"), bd = $("admin-backdrop"), btn = $("btn-menu"), btnTutup = $("btn-tutup-menu");
+    if (!sb || !bd) return;
+    function buka() { sb.classList.add("buka"); bd.classList.add("buka"); }
+    function tutup() { sb.classList.remove("buka"); bd.classList.remove("buka"); }
+    if (btn) btn.addEventListener("click", buka);
+    if (btnTutup) btnTutup.addEventListener("click", tutup);
+    bd.addEventListener("click", tutup);
+    document.querySelectorAll(".admin-sidebar .tab[data-dash], .admin-sidebar-footer a").forEach(function (el) {
+      el.addEventListener("click", tutup);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") tutup(); });
+  })();
+
   /* ---------- init ---------- */
   if (typeof API === "undefined" || API.belumDikonfigurasi()) {
     $("login-pesan").textContent = "Aplikasi belum dikonfigurasi (APPS_SCRIPT_URL).";

@@ -29,13 +29,22 @@
 
   <!-- Dashboard: shell gaya desktop (sidebar + konten) -->
   <div class="admin-shell hidden" id="seksi-dashboard">
-    <aside class="admin-sidebar">
+    <div class="admin-topbar">
+      <button type="button" class="btn-menu" id="btn-menu" aria-label="Buka menu">☰</button>
+      <div>
+        <h1>Panel Admin</h1>
+        <p class="subtitle">Absensi PJLP</p>
+      </div>
+    </div>
+    <div class="admin-backdrop" id="admin-backdrop"></div>
+    <aside class="admin-sidebar" id="admin-sidebar">
       <div class="admin-brand">
         <span class="logo">🛡️</span>
         <div>
           <h1>Panel Admin</h1>
           <p class="subtitle">Absensi PJLP</p>
         </div>
+        <button type="button" class="admin-sidebar-tutup" id="btn-tutup-menu" aria-label="Tutup menu">✕</button>
       </div>
       <nav class="admin-nav">
         <button class="tab aktif" data-dash="beranda">🏠 <span>Dashboard</span></button>
@@ -78,38 +87,66 @@
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card kpi-biru">
+          <div class="kpi-card kpi-biru" data-roles="ppk operator kepegawaian wadir2 bau direktur">
             <div class="kpi-angka" id="kpi-total">-</div>
             <div class="kpi-label">👥 Pegawai Aktif</div>
           </div>
-          <div class="kpi-card kpi-hijau">
+          <div class="kpi-card kpi-hijau" data-roles="ppk operator kepegawaian wadir2 bau direktur">
             <div class="kpi-angka" id="kpi-hadir">-</div>
             <div class="kpi-label">✅ Hadir Hari Ini</div>
           </div>
-          <div class="kpi-card kpi-merah">
+          <div class="kpi-card kpi-merah" data-roles="ppk operator kepegawaian wadir2 bau direktur">
             <div class="kpi-angka" id="kpi-telat">-</div>
             <div class="kpi-label">⏰ Terlambat Hari Ini</div>
           </div>
-          <div class="kpi-card kpi-abu">
+          <div class="kpi-card kpi-abu" data-roles="ppk operator kepegawaian wadir2 bau direktur">
             <div class="kpi-angka" id="kpi-belum">-</div>
             <div class="kpi-label">❔ Belum Absen</div>
+          </div>
+          <div class="kpi-card kpi-hijau" data-roles="ppk operator kepegawaian wadir2 bau direktur">
+            <div class="kpi-angka" id="kpi-jurnal">-</div>
+            <div class="kpi-label">🗒️ Jurnal Masuk Hari Ini</div>
+          </div>
+          <div class="kpi-card kpi-biru" data-roles="ppk kepegawaian">
+            <div class="kpi-angka" id="kpi-gaji">-</div>
+            <div class="kpi-label">💰 Gaji Pokok / Bulan (Rp)</div>
+          </div>
+          <div class="kpi-card kpi-merah" data-roles="ppk kepegawaian">
+            <div class="kpi-angka" id="kpi-potongan">-</div>
+            <div class="kpi-label">✂️ Potongan Pekerja / Bulan (Rp)</div>
+          </div>
+          <div class="kpi-card kpi-abu" data-roles="ppk kepegawaian">
+            <div class="kpi-angka" id="kpi-bpjs">-</div>
+            <div class="kpi-label">🏥 Beban BPJS Pemberi Kerja (Rp)</div>
           </div>
         </div>
 
         <div class="dash-grid">
-          <div class="dash-panel">
+          <div class="dash-panel" data-roles="ppk operator kepegawaian wadir2 bau direktur">
             <div class="dash-panel-judul">🏥 Sakit / Izin / Cuti Aktif Hari Ini</div>
             <div id="dash-izin-aktif" class="status muted">Memuat...</div>
           </div>
-          <div class="dash-panel">
+          <div class="dash-panel" data-roles="ppk operator">
             <div class="dash-panel-judul">📋 Perlu Tindakan Admin</div>
             <div id="dash-tindakan" class="status muted">Memuat...</div>
           </div>
-          <div class="dash-panel">
+          <div class="dash-panel" data-roles="ppk operator kepegawaian wadir2 bau direktur">
+            <div class="dash-panel-judul">🗒️ Belum Isi Jurnal Hari Ini</div>
+            <div id="dash-jurnal-belum" class="status muted">Memuat...</div>
+          </div>
+          <div class="dash-panel" data-roles="ppk operator kepegawaian wadir2 bau direktur">
             <div class="dash-panel-judul">📅 Kontrak Segera Berakhir (≤ 60 hari)</div>
             <div id="dash-kontrak" class="status muted">Memuat...</div>
           </div>
-          <div class="dash-panel dash-panel-lebar">
+          <div class="dash-panel" data-roles="ppk kepegawaian">
+            <div class="dash-panel-judul">🧾 Nilai untuk SPM (per bulan)</div>
+            <div id="dash-spm" class="status muted">Memuat...</div>
+          </div>
+          <div class="dash-panel" data-roles="ppk kepegawaian">
+            <div class="dash-panel-judul">⚠️ Honorarium Belum Diisi</div>
+            <div id="dash-honor-kosong" class="status muted">Memuat...</div>
+          </div>
+          <div class="dash-panel dash-panel-lebar" data-roles="ppk operator kepegawaian wadir2 bau direktur">
             <div class="dash-panel-judul">📊 Ringkasan Bulan Ini — Keterlambatan</div>
             <div id="dash-ringkasan" class="status muted">Memuat...</div>
           </div>

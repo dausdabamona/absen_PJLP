@@ -507,17 +507,71 @@ td a { color: var(--primary); }
 .admin-main > div:not(.hidden) { animation: adminFadeIn .15s ease; }
 @keyframes adminFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
-/* Sidebar jadi bar horizontal di layar sempit (tablet/HP) */
+/* Bar atas + tombol menu: hanya tampil di layar sempit */
+.admin-topbar {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  background: #0f172a;
+  color: #fff;
+  padding: 12px 14px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.admin-topbar h1 { font-size: 15px; font-weight: 700; color: #fff; }
+.admin-topbar .subtitle { font-size: 11px; color: #94a3b8; }
+.btn-menu {
+  background: #1e293b;
+  border: none;
+  color: #e2e8f0;
+  font-size: 18px;
+  line-height: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.btn-menu:hover { background: #334155; color: #fff; }
+.admin-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, .55);
+  z-index: 45;
+}
+.admin-sidebar-tutup { display: none; }
+
+/* Sidebar disembunyikan (off-canvas) di layar sempit (tablet/HP) */
 @media (max-width: 900px) {
-  .admin-shell { flex-direction: column; min-height: 0; }
+  .admin-topbar { display: flex; }
+  .admin-shell { display: block; min-height: 0; }
   .admin-sidebar {
-    width: 100%; height: auto; position: static;
-    padding: 14px 16px; flex-direction: row; align-items: center; flex-wrap: wrap;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100%;
+    width: 264px;
+    max-width: 82vw;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform .22s ease;
+    box-shadow: 0 0 24px rgba(0, 0, 0, .35);
   }
-  .admin-brand { padding: 0 12px 0 0; }
-  .admin-nav { flex-direction: row; flex-wrap: wrap; flex: 1; }
-  .admin-nav .tab { width: auto; }
-  .admin-sidebar-footer { flex-direction: row; border-top: none; margin: 0; padding: 0 0 0 8px; }
+  .admin-sidebar.buka { transform: translateX(0); }
+  .admin-backdrop.buka { display: block; }
+  .admin-sidebar-tutup {
+    display: block;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 20px;
+    line-height: 1;
+    padding: 4px 8px;
+    margin-left: auto;
+    cursor: pointer;
+  }
+  .admin-sidebar-tutup:hover { color: #fff; }
   .admin-main { padding: 18px 16px 30px; max-width: none; }
 }
 

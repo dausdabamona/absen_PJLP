@@ -29,13 +29,22 @@
 
   <!-- Shell -->
   <div class="admin-shell hidden" id="seksi-dashboard">
-    <aside class="admin-sidebar">
+    <div class="admin-topbar">
+      <button type="button" class="btn-menu" id="btn-menu" aria-label="Buka menu">☰</button>
+      <div>
+        <h1>Pemantauan</h1>
+        <p class="subtitle">Absensi PJLP &amp; PPPK</p>
+      </div>
+    </div>
+    <div class="admin-backdrop" id="admin-backdrop"></div>
+    <aside class="admin-sidebar" id="admin-sidebar">
       <div class="admin-brand">
         <span class="logo">👁️</span>
         <div>
           <h1>Pemantauan</h1>
           <p class="subtitle">Absensi PJLP &amp; PPPK</p>
         </div>
+        <button type="button" class="admin-sidebar-tutup" id="btn-tutup-menu" aria-label="Tutup menu">✕</button>
       </div>
       <nav class="admin-nav">
         <button class="tab aktif" data-dash="jurnal">🗒️ <span>Jurnal Harian</span></button>
