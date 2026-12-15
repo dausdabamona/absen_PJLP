@@ -22,6 +22,7 @@ const SHEET_IZIN = "Ketidakhadiran";
 const SHEET_PERANGKAT = "Perangkat";
 const SHEET_MASTER_PJLP = "Data Master PJLP";
 const SHEET_REGISTER_DOKUMEN = "Register Dokumen Pengadaan";
+const SHEET_NOMOR_SURAT = "Register Nomor Surat";
 const FOLDER_NAME = "Foto Jurnal PJLP";
 
 const JENIS_IZIN = ["Izin", "Sakit", "Cuti", "Dinas Luar", "Lainnya"];
@@ -49,6 +50,23 @@ const HEADER_MASTER_PJLP = [
 const HEADER_REGISTER_DOKUMEN = [
   "No File", "Jenis Dokumen", "Nomor Surat", "Tanggal", "Jabatan PJLP", "Nama PJLP", "Keterangan"
 ];
+const HEADER_NOMOR_SURAT = [
+  "Nomor Surat", "No Urut", "Kode", "Tahun", "Jenis Surat", "Tanggal Surat", "Nama", "Dibuat Oleh", "Dibuat Pada"
+];
+// Kode surat -> [nama jenis, bagian tengah nomor]. Nomor: 001/<tengah>/<bulan romawi>/<tahun>
+const JENIS_NOMOR_SURAT = {
+  IZIN: ["Surat Izin", "IZIN"],
+  SAKIT: ["Surat Keterangan Sakit", "SAKIT"],
+  CUTI: ["Surat Permohonan Cuti", "CUTI"],
+  KET: ["Surat Keterangan Tidak Dapat Absen", "KET"],
+  BAPP: ["Berita Acara Pemeriksaan Pekerjaan", "BAPP"],
+  BAST: ["Berita Acara Serah Terima Pekerjaan", "BAST"],
+  BAP: ["Berita Acara Pembayaran", "BAP"],
+  KWT: ["Kuitansi", "KWT/PJLP"],
+  SG: ["Slip Gaji", "SG/PJLP"],
+  GAJI: ["Daftar Nominatif Gaji", "GAJI/PJLP"],
+  BPJS: ["Daftar Rincian BPJS", "BPJS/PJLP"]
+};
 // Seed sekali (idempotent): riwayat register dokumen pengadaan PJLP TA 2026
 const SEED_REGISTER_DOKUMEN = [
   [2, "Undangan Pemasukan Penawaran", "B.5817/PP.9.30/TU.330/III/2026", "2026-03-16", "Petugas Layanan Informasi", "Monica Huwae, A.Md", "HPS: Rp46.889.061"],
@@ -144,6 +162,7 @@ function doPost(e) {
       case "adminDataMaster":    return adminDataMaster(data);
       case "simpanDataMaster":   return simpanDataMaster(data);
       case "adminRegisterDokumen": return adminRegisterDokumen(data);
+      case "nomorSurat":         return nomorSurat(data);
       default:
         return jsonOutput({ status: "error", message: "Aksi tidak dikenal: " + data.action });
     }
@@ -463,6 +482,35 @@ function simpanDataMaster(data) {
   if (existing) sheet.getRange(existing.rowIndex, 1, 1, row.length).setValues([row]);
   else sheet.appendRow(row);
   return jsonOutput({ status: "success", message: "Data master tersimpan." });
+}
+
+/* ====================== NOMOR SURAT OTOMATIS ============== */
+function nomorSurat(data) {
+  const staf = cekStaf(data);
+  const dev = cariPerangkat(data.deviceId);
+  if (!staf && !(dev && dev.status === "disetujui")) return jsonOutput({ status: "error", message: "Perangkat belum disetujui admin." });
+  const kode = String(data.kode || "");
+  if (!Object.prototype.hasOwnProperty.call(JENIS_NOMOR_SURAT, kode)) return jsonOutput({ status: "error", message: "Jenis surat tidak dikenal." });
+  const tgl = /^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(String(data.tanggal || ""));
+  if (!tgl) return jsonOutput({ status: "error", message: "Tanggal surat wajib diisi." });
+
+  const jenis = JENIS_NOMOR_SURAT[kode], tahun = Number(tgl[1]);
+  const romawi = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][Number(tgl[2]) - 1];
+  const aman = function (s) { return String(s || "").trim().replace(/^[=+\-@]+/, "").slice(0, 100); }; // cegah teks terbaca sebagai rumus
+  const lock = LockService.getScriptLock(); // dua cetak bersamaan tidak boleh mendapat nomor sama
+  lock.waitLock(20000);
+  try {
+    const sheet = getOrCreateSheet(SHEET_NOMOR_SURAT, HEADER_NOMOR_SURAT);
+    const urut = sheet.getDataRange().getValues().slice(1).reduce(function (maks, r) {
+      return r[2] === kode && Number(r[3]) === tahun ? Math.max(maks, Number(r[1]) || 0) : maks;
+    }, 0) + 1;
+    const nomor = [("00" + urut).slice(-Math.max(3, String(urut).length)), jenis[1], romawi, tahun].join("/");
+    sheet.appendRow([nomor, urut, kode, tahun, jenis[0], data.tanggal, aman(data.nama), staf ? aman(data.email) : aman(dev.nama), new Date()]);
+    SpreadsheetApp.flush(); // tulis dulu sebelum kunci dilepas
+    return jsonOutput({ status: "success", nomor: nomor });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ============== REGISTER DOKUMEN PENGADAAN (admin-only, referensi) ============== */

@@ -60,7 +60,7 @@
     el.addEventListener("input", render);
     el.addEventListener("change", render);
   });
-  $("btn-cetak").addEventListener("click", function () { render(); window.print(); });
+  cetakBernomor("s-nomor", function () { return { kode: $("s-jenis").value.toUpperCase(), tanggal: $("s-tglsurat").value || hariIni(), nama: $("s-nama").value }; }, render);
 
   if (!$("s-tglsurat").value) $("s-tglsurat").value = hariIni();
 

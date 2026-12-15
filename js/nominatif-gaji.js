@@ -126,7 +126,7 @@
     el.addEventListener("input", render);
     el.addEventListener("change", render);
   });
-  $("btn-cetak").addEventListener("click", function () { window.print(); });
+  cetakBernomor("n-nomor", function () { return { kode: "GAJI", tanggal: $("n-tgl").value || hariIni(), nama: "Bulan " + namaBulan($("n-bulan").value) }; }, render);
 
   $("n-bulan").value = bulanIni();
   $("n-tgl").value = hariIni();

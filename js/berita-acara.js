@@ -129,7 +129,7 @@
     el.addEventListener("input", render);
     el.addEventListener("change", render);
   });
-  $("btn-cetak").addEventListener("click", function () { render(); window.print(); });
+  cetakBernomor("b-nomor", function () { return { kode: $("b-jenis").value, tanggal: $("b-tgl").value || hariIni(), nama: $("b-nama").value }; }, render);
 
   $("b-bulan").value = bulanIni();
   $("b-tgl").value = hariIni();

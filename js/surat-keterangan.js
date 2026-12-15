@@ -70,7 +70,7 @@
     el.addEventListener("input", render);
     el.addEventListener("change", render);
   });
-  $("btn-cetak").addEventListener("click", function () { render(); window.print(); });
+  cetakBernomor("k-nomor", function () { return { kode: "KET", tanggal: $("k-tglsurat").value || hariIni(), nama: $("k-nama").value }; }, render);
 
   if (!$("k-tglsurat").value) $("k-tglsurat").value = hariIni();
   if (!$("k-tanggal").value) $("k-tanggal").value = hariIni();

@@ -74,7 +74,7 @@
   ["k-nama", "k-jabatan", "k-bulan"].forEach(function (id) {
     $(id).addEventListener("change", function () { isiUraianDefault(); render(); });
   });
-  $("btn-cetak").addEventListener("click", function () { render(); window.print(); });
+  cetakBernomor("k-nomor", function () { return { kode: "KWT", tanggal: $("k-tgl").value || hariIni(), nama: $("k-nama").value }; }, render);
 
   $("k-bulan").value = bulanIni();
   $("k-tgl").value = hariIni();
