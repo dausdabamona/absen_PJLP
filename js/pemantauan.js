@@ -73,7 +73,8 @@
       var s = (v == null ? "" : String(v)).trim();
       if (!s) return;
       if (/^https?:\/\//i.test(s)) { if (!o.link) o.link = s; return; }
-      if (/^(sakit|izin|cuti)$/i.test(s)) { o.jenis = s; return; }
+      if (/^(sakit|izin|cuti|dinas luar|lainnya)$/i.test(s)) { o.jenis = s; return; }
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(s)) return; // Device ID, bukan nama
       if (/^\d{4}-\d{2}-\d{2}/.test(s)) { tanggal.push(s.substring(0, 10)); return; }
       if (/^\d{4,}$/.test(s)) { if (!o.nip) o.nip = s; return; }
       if (/[a-zA-Z]/.test(s)) { if (!o.nama) o.nama = s; else if (!o.alasan) o.alasan = s; }
@@ -226,6 +227,7 @@
     { judul: "Sakit (hari)", get: function (s) { return s.sakit; } },
     { judul: "Izin (hari)", get: function (s) { return s.izin; } },
     { judul: "Cuti (hari)", get: function (s) { return s.cuti; } },
+    { judul: "Dinas Luar (hari)", get: function (s) { return s.dinas; } },
     { judul: "Mangkir/Alpa", html: true, get: function (s) { return s.mangkir == null ? "-" : (s.mangkir > 0 ? '<span class="mnt-bad">' + s.mangkir + "</span>" : '<span class="mnt-ok">0</span>'); }, raw: function (s) { return s.mangkir == null ? "" : s.mangkir; } }
   ];
 
@@ -233,7 +235,7 @@
     var hkSet = hariKerjaBulan($("f-bulan").value);
     var peta = {};
     function ambil(key, nama, nip) {
-      if (!peta[key]) peta[key] = { nama: nama || key, nip: nip || "", status: statusOf(nip, nama), hadirSet: {}, tlKali: 0, tlMenit: 0, pcKali: 0, pcMenit: 0, sakitSet: {}, izinSet: {}, cutiSet: {} };
+      if (!peta[key]) peta[key] = { nama: nama || key, nip: nip || "", status: statusOf(nip, nama), hadirSet: {}, tlKali: 0, tlMenit: 0, pcKali: 0, pcMenit: 0, sakitSet: {}, izinSet: {}, cutiSet: {}, dinasSet: {} };
       if (nama && (peta[key].nama === key || !peta[key].nama)) peta[key].nama = nama;
       return peta[key];
     }
@@ -258,17 +260,17 @@
       if (!lolosStatus(o.nip, o.nama)) return;
       var key = o.nip || o.nama; if (!key) return;
       var s = ambil(key, o.nama, o.nip);
-      var target = /sakit/i.test(o.jenis) ? s.sakitSet : /izin/i.test(o.jenis) ? s.izinSet : /cuti/i.test(o.jenis) ? s.cutiSet : null;
+      var target = /sakit/i.test(o.jenis) ? s.sakitSet : /izin/i.test(o.jenis) ? s.izinSet : /cuti/i.test(o.jenis) ? s.cutiSet : /dinas/i.test(o.jenis) ? s.dinasSet : null;
       if (!target) return;
       rentangHariKerja(o.mulai || o.tanggal, o.selesai || o.mulai || o.tanggal, hkSet).forEach(function (d) { target[d] = true; });
     });
     var totalHK = hkSet ? Object.keys(hkSet) : null;
     var baris = Object.keys(peta).map(function (k) {
       var s = peta[k], tertutup = {};
-      [s.hadirSet, s.sakitSet, s.izinSet, s.cutiSet].forEach(function (set) { Object.keys(set).forEach(function (d) { tertutup[d] = true; }); });
+      [s.hadirSet, s.sakitSet, s.izinSet, s.cutiSet, s.dinasSet].forEach(function (set) { Object.keys(set).forEach(function (d) { tertutup[d] = true; }); });
       var mangkir = null;
       if (totalHK) { mangkir = 0; totalHK.forEach(function (d) { if (!tertutup[d]) mangkir++; }); }
-      return { nama: s.nama, status: s.status, hadir: Object.keys(s.hadirSet).length, tlKali: s.tlKali, tlMenit: s.tlMenit, pcKali: s.pcKali, pcMenit: s.pcMenit, sakit: Object.keys(s.sakitSet).length, izin: Object.keys(s.izinSet).length, cuti: Object.keys(s.cutiSet).length, mangkir: mangkir };
+      return { nama: s.nama, status: s.status, hadir: Object.keys(s.hadirSet).length, tlKali: s.tlKali, tlMenit: s.tlMenit, pcKali: s.pcKali, pcMenit: s.pcMenit, sakit: Object.keys(s.sakitSet).length, izin: Object.keys(s.izinSet).length, cuti: Object.keys(s.cutiSet).length, dinas: Object.keys(s.dinasSet).length, mangkir: mangkir };
     });
     baris.sort(function (a, b) { return (b.tlMenit - a.tlMenit) || ((b.mangkir || 0) - (a.mangkir || 0)) || a.nama.localeCompare(b.nama); });
     return baris;

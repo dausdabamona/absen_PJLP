@@ -144,7 +144,7 @@
     Promise.all([API.post({ action: "rekapAbsensi" }), API.post({ action: "rekapIzin" })])
       .then(function (r) {
         var abs = (r[0] && r[0].data) || [], izin = (r[1] && r[1].data) || [];
-        var hadir = {}, tlKali = 0, tlMenit = 0, pcKali = 0, sakit = 0, izinN = 0, cuti = 0;
+        var hadir = {}, tlKali = 0, tlMenit = 0, pcKali = 0, sakit = 0, izinN = 0, cuti = 0, dinas = 0;
         // Dedup per hari: Masuk pertama (telat) & Pulang terakhir (cepat)
         var hari = {};
         abs.forEach(function (row) {
@@ -164,14 +164,14 @@
           var vals = nilaiBaris(row).map(function (v) { return v == null ? "" : String(v); });
           var dlmBulan = vals.some(function (s) { return /^\d{4}-\d{2}-\d{2}/.test(s) && s.indexOf(bulan) === 0; });
           if (!dlmBulan) return;
-          var jenis = vals.filter(function (s) { return /^(sakit|izin|cuti)$/i.test(s.trim()); })[0] || "";
-          if (/sakit/i.test(jenis)) sakit++; else if (/izin/i.test(jenis)) izinN++; else if (/cuti/i.test(jenis)) cuti++;
+          var jenis = vals.filter(function (s) { return /^(sakit|izin|cuti|dinas luar)$/i.test(s.trim()); })[0] || "";
+          if (/sakit/i.test(jenis)) sakit++; else if (/izin/i.test(jenis)) izinN++; else if (/cuti/i.test(jenis)) cuti++; else if (/dinas/i.test(jenis)) dinas++;
         });
         $("rs-hadir").textContent = Object.keys(hadir).length;
         $("rs-telat-x").textContent = tlKali;
         $("rs-telat-jam").textContent = jamMenit(tlMenit);
         $("rs-cepat-x").textContent = pcKali;
-        $("rs-izin").textContent = "Sakit " + sakit + " • Izin " + izinN + " • Cuti " + cuti;
+        $("rs-izin").textContent = "Sakit " + sakit + " • Izin " + izinN + " • Cuti " + cuti + " • Dinas Luar " + dinas;
         $("ringkasan-saya").classList.remove("hidden");
       })
       .catch(function () { /* diam saja bila gagal */ });
