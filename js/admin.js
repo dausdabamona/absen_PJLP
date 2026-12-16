@@ -65,6 +65,7 @@
         $("s-email").value = s.adminEmail || "";
         $("s-kepegawaian-email").value = s.kepegawaianEmail || "";
         $("s-operator-email").value = s.operatorEmail || "";
+        $("s-operator2-email").value = s.operator2Email || "";
         if ($("s-wadir2-email")) $("s-wadir2-email").value = s.wadir2Email || "";
         if ($("s-bau-email")) $("s-bau-email").value = s.bauEmail || "";
         if ($("s-direktur-email")) $("s-direktur-email").value = s.direkturEmail || "";
@@ -518,6 +519,8 @@
       kepegawaianPasswordBaru: $("s-kepegawaian-password").value,
       operatorEmailBaru: $("s-operator-email").value.trim(),
       operatorPasswordBaru: $("s-operator-password").value,
+      operator2EmailBaru: $("s-operator2-email").value.trim(),
+      operator2PasswordBaru: $("s-operator2-password").value,
       wadir2EmailBaru: $("s-wadir2-email") ? $("s-wadir2-email").value.trim() : "",
       wadir2PasswordBaru: $("s-wadir2-password") ? $("s-wadir2-password").value : "",
       bauEmailBaru: $("s-bau-email") ? $("s-bau-email").value.trim() : "",
@@ -531,7 +534,7 @@
       if (res.status === "success" && pwBaru) { password = pwBaru; sessionStorage.setItem("pjlp_admin_pw", pwBaru); $("s-password").value = ""; }
       if (res.status === "success" && emailBaru) { email = emailBaru; sessionStorage.setItem("pjlp_admin_email", emailBaru); }
       if (res.status === "success") {
-        ["s-kepegawaian-password", "s-operator-password", "s-wadir2-password", "s-bau-password", "s-direktur-password"].forEach(function (id) { if ($(id)) $(id).value = ""; });
+        ["s-kepegawaian-password", "s-operator-password", "s-operator2-password", "s-wadir2-password", "s-bau-password", "s-direktur-password"].forEach(function (id) { if ($(id)) $(id).value = ""; });
       }
     }).catch(function (err) {
       pesan.className = "pesan err"; pesan.textContent = "Gagal: " + err.message; pesan.classList.remove("hidden");

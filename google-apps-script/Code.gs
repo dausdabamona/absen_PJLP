@@ -412,6 +412,7 @@ function gantiPasswordSendiri(data) {
   }
   const p = props();
   if (cekAdmin(data)) { p.setProperty("ADMIN_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password PPK diperbarui.", role: "ppk" }); }
+  if (cekOperator2(data)) { p.setProperty("OPERATOR2_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password Operator Kepegawaian 2 diperbarui.", role: "operator" }); }
   if (cekOperator(data)) { p.setProperty("OPERATOR_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password Operator Kepegawaian diperbarui.", role: "operator" }); }
   if (cekKepegawaian(data)) { p.setProperty("KEPEGAWAIAN_PASSWORD", String(data.passwordBaru)); return jsonOutput({ status: "success", message: "Password Operator Keuangan diperbarui.", role: "kepegawaian" }); }
   const pm = cekPemantauRole(data);
@@ -569,6 +570,14 @@ function simpanPengaturan(data) {
     if (String(data.operatorPasswordBaru).length < 6) return jsonOutput({ status: "error", message: "Password Operator minimal 6 karakter." });
     p.setProperty("OPERATOR_PASSWORD", String(data.operatorPasswordBaru));
   }
+  if (data.operator2EmailBaru) {
+    if (String(data.operator2EmailBaru).indexOf("@") === -1) return jsonOutput({ status: "error", message: "Email Operator 2 tidak valid." });
+    p.setProperty("OPERATOR2_EMAIL", String(data.operator2EmailBaru).trim());
+  }
+  if (data.operator2PasswordBaru) {
+    if (String(data.operator2PasswordBaru).length < 6) return jsonOutput({ status: "error", message: "Password Operator 2 minimal 6 karakter." });
+    p.setProperty("OPERATOR2_PASSWORD", String(data.operator2PasswordBaru));
+  }
   // Role pemantau (Wadir II / BAU / Direktur): email + password, dari objek data.pemantau.
   for (let i = 0; i < PEMANTAU.length; i++) {
     const r = PEMANTAU[i];
@@ -630,11 +639,21 @@ function cekOperator(data) {
   // Role Operator: akun terpisah. Akses = Dashboard/Rekap + Data PJLP + Buat
   // Dokumen + kelola Perangkat (setujui/blokir/edit/hapus). TIDAK bisa ubah
   // Pengaturan sistem maupun menandai PPK. Belum aktif sampai PPK mengaturnya.
+  return cekOperatorUtama(data) || cekOperator2(data);
+}
+function cekOperatorUtama(data) {
   const em = getOperatorEmail(), pw = getOperatorPassword();
   if (!em || !pw) return false;
   const emailOk = data.email !== undefined && String(data.email).trim().toLowerCase() === em.toLowerCase();
   const passOk = data.password !== undefined && String(data.password) === pw;
   return emailOk && passOk;
+}
+// Operator Kepegawaian kedua: kewenangan sama, belum aktif sampai PPK mengisi email+password-nya.
+function cekOperator2(data) {
+  const em = props().getProperty("OPERATOR2_EMAIL") || "", pw = props().getProperty("OPERATOR2_PASSWORD") || "";
+  if (!em || !pw) return false;
+  return data.email !== undefined && String(data.email).trim().toLowerCase() === em.toLowerCase() &&
+    data.password !== undefined && String(data.password) === pw;
 }
 // Role PEMANTAU (read-only): Wadir II, BAU, Direktur. Hanya melihat Dashboard,
 // Rekap Absensi, dan Jurnal harian semua pegawai. Tidak bisa mengubah apa pun.
@@ -668,6 +687,7 @@ function isPasswordStaf(pw) {
   if (String(pw) === getAdminPassword()) return true;
   const kepPw = getKepegawaianPassword(); if (kepPw && String(pw) === kepPw) return true;
   const opPw = getOperatorPassword(); if (opPw && String(pw) === opPw) return true;
+  const op2Pw = props().getProperty("OPERATOR2_PASSWORD"); if (op2Pw && String(pw) === op2Pw) return true;
   const p = props();
   for (let i = 0; i < PEMANTAU.length; i++) {
     const mpw = p.getProperty(PEMANTAU[i].passKey) || "";
@@ -721,6 +741,7 @@ function getPengaturanPublic() {
     bufferMasuk: s.bufferMasuk, bufferPulang: s.bufferPulang, abaikanLokasi: s.abaikanLokasi,
     bebasJumat: s.bebasJumat, adminEmail: getAdminEmail(), kepegawaianEmail: getKepegawaianEmail(),
     operatorEmail: getOperatorEmail(),
+    operator2Email: props().getProperty("OPERATOR2_EMAIL") || "",
     wadir2Email: props().getProperty("WADIR2_EMAIL") || "",
     bauEmail: props().getProperty("BAU_EMAIL") || "",
     direkturEmail: props().getProperty("DIREKTUR_EMAIL") || ""
