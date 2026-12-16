@@ -27,6 +27,9 @@ const SHEET_NOMOR_SURAT = "Register Nomor Surat";
 const FOLDER_NAME = "Foto Jurnal PJLP";
 
 const JENIS_IZIN = ["Izin", "Sakit", "Cuti", "Dinas Luar", "Lainnya"];
+// Kelonggaran sementara: Izin & Sakit boleh tanpa foto surat s.d. tanggal ini, setelah itu wajib lagi.
+const SURAT_MENYUSUL_SAMPAI = "2026-12-31";
+const TANDA_MENYUSUL = " [surat menyusul]";
 
 const HEADER_ABSEN = [
   "Timestamp", "Device ID", "Nama", "NIP/ID", "Jenis", "Status Waktu", "Tanggal", "Jam",
@@ -291,36 +294,46 @@ function izin(data) {
   if (JENIS_IZIN.indexOf(data.jenis) === -1) return jsonOutput({ status: "error", message: "Jenis ketidakhadiran tidak valid." });
   if (!data.tglMulai) return jsonOutput({ status: "error", message: "Tanggal mulai wajib diisi." });
   if (!data.alasan || !String(data.alasan).trim()) return jsonOutput({ status: "error", message: "Alasan wajib diisi." });
-  if (!data.foto) return jsonOutput({ status: "error", message: "Foto surat wajib dilampirkan." });
+  return catatIzin(data, dev.deviceId, dev.nama, dev.nip, "", "Pengajuan " + data.jenis + " berhasil dikirim.");
+}
 
-  const now = new Date();
-  const fotoUrl = simpanFoto(data.foto, dev.nama, "surat", now);
-  getSheetIzin().appendRow([
-    now, dev.deviceId, dev.nama, dev.nip, data.jenis,
-    data.tglMulai, data.tglSelesai || data.tglMulai, String(data.alasan).trim(), fotoUrl
+// Dipakai pengajuan pegawai & input admin. Pengajuan ulang dengan surat (orang, jenis, dan tanggal mulai
+// sama) melengkapi baris "surat menyusul" yang sudah ada, bukan menambah baris kedua.
+function catatIzin(data, deviceId, nama, nip, akhiran, pesan) {
+  const now = new Date(), sheet = getSheetIzin();
+  const bolehMenyusul = (data.jenis === "Izin" || data.jenis === "Sakit") && fmt(now, "yyyy-MM-dd") <= SURAT_MENYUSUL_SAMPAI;
+  if (!data.foto && !bolehMenyusul) return jsonOutput({ status: "error", message: "Foto surat wajib dilampirkan." });
+  const alasan = String(data.alasan).trim() + akhiran;
+  const fotoUrl = data.foto ? simpanFoto(data.foto, nama, "surat", now) : "";
+  if (fotoUrl) {
+    const rows = sheet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i], mulai = r[5] instanceof Date ? fmt(r[5], "yyyy-MM-dd") : String(r[5]);
+      const orangSama = nip ? String(r[3]).trim() === String(nip).trim() : String(r[2]).trim() === nama;
+      if (orangSama && r[4] === data.jenis && mulai === data.tglMulai && !r[8]) {
+        sheet.getRange(i + 1, 7, 1, 3).setValues([[data.tglSelesai || r[6], alasan, fotoUrl]]);
+        return jsonOutput({ status: "success", message: "Surat " + data.jenis + " sudah dilengkapi." });
+      }
+    }
+  }
+  sheet.appendRow([
+    now, deviceId, nama, nip, data.jenis, data.tglMulai, data.tglSelesai || data.tglMulai,
+    alasan + (fotoUrl ? "" : TANDA_MENYUSUL), fotoUrl
   ]);
-  return jsonOutput({ status: "success", message: "Pengajuan " + data.jenis + " berhasil dikirim." });
+  return jsonOutput({ status: "success", message: pesan + (fotoUrl ? "" : " Surat menyusul: ajukan lagi dengan jenis dan tanggal mulai yang sama beserta foto suratnya.") });
 }
 
 // Input izin/sakit/cuti atas nama pegawai. Kewenangan: PPK + Operator Kepegawaian.
 // Operator Keuangan dan pemantau TIDAK berwenang (sama dengan tampilan di panel admin).
-// Foto surat WAJIB. Ditandai "[diinput oleh <peran>]" di kolom Alasan.
+// Aturan foto surat sama dengan pengajuan pegawai (catatIzin). Ditandai "[diinput oleh <peran>]" di kolom Alasan.
 function inputIzinAdmin(data) {
   if (!cekAdminAtauOperator(data)) return jsonOutput({ status: "error", message: "Anda tidak berwenang menginput izin/sakit/cuti." });
   if (!data.nama || !String(data.nama).trim()) return jsonOutput({ status: "error", message: "Pegawai wajib dipilih." });
   if (JENIS_IZIN.indexOf(data.jenis) === -1) return jsonOutput({ status: "error", message: "Jenis ketidakhadiran tidak valid." });
   if (!data.tglMulai) return jsonOutput({ status: "error", message: "Tanggal mulai wajib diisi." });
   if (!data.alasan || !String(data.alasan).trim()) return jsonOutput({ status: "error", message: "Alasan wajib diisi." });
-  if (!data.foto) return jsonOutput({ status: "error", message: "Foto surat wajib dilampirkan." });
-  const now = new Date();
-  const fotoUrl = simpanFoto(data.foto, String(data.nama).trim(), "surat", now);
-  const peran = cekAdmin(data) ? "PPK" : "Operator Kepegawaian";
-  const alasan = String(data.alasan).trim() + " [diinput oleh " + peran + "]";
-  getSheetIzin().appendRow([
-    now, data.deviceId || "", String(data.nama).trim(), data.nip || "", data.jenis,
-    data.tglMulai, data.tglSelesai || data.tglMulai, alasan, fotoUrl
-  ]);
-  return jsonOutput({ status: "success", message: "Pengajuan " + data.jenis + " untuk " + String(data.nama).trim() + " tersimpan." });
+  const peran = cekAdmin(data) ? "PPK" : "Operator Kepegawaian", nama = String(data.nama).trim();
+  return catatIzin(data, data.deviceId || "", nama, data.nip || "", " [diinput oleh " + peran + "]", "Pengajuan " + data.jenis + " untuk " + nama + " tersimpan.");
 }
 
 /* ====================== REKAP =========================== */

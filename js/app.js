@@ -393,7 +393,6 @@
     const alasan = $("i-alasan").value.trim();
     if (!$("i-mulai").value) { tampilkanPesan("Tanggal mulai wajib diisi.", false); return; }
     if (!alasan) { tampilkanPesan("Alasan wajib diisi.", false); return; }
-    if (!fotoIzin) { tampilkanPesan("Foto surat wajib dilampirkan.", false); return; }
     const btn = $("btn-i-submit"); btn.disabled = true; btn.textContent = "Mengirim..."; pesan.classList.add("hidden");
     API.post({
       action: "izin", jenis: $("i-jenis").value,

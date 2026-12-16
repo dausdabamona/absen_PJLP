@@ -339,7 +339,7 @@
       <!-- Input Izin/Sakit/Cuti (oleh admin) -->
       <div id="dash-izin" class="card hidden">
         <h2 class="seksi-judul">🗓️ Input Izin / Sakit / Cuti</h2>
-        <p class="seksi-info">Input ketidakhadiran atas nama pegawai (bila pegawai tidak dapat mengajukan sendiri). Foto surat WAJIB. Tercatat sebagai "[diinput oleh &lt;peran&gt;]".</p>
+        <p class="seksi-info">Input ketidakhadiran atas nama pegawai (bila pegawai tidak dapat mengajukan sendiri). Foto surat wajib, kecuali Izin/Sakit boleh menyusul s.d. 31 Des 2026. Tercatat sebagai "[diinput oleh &lt;peran&gt;]".</p>
         <form id="form-izin-admin" autocomplete="off">
           <label>Pilih Pegawai
             <select id="iz-pilih"><option value="">— pilih pegawai terdaftar —</option></select>
@@ -361,7 +361,7 @@
             <textarea id="iz-alasan" rows="3" placeholder="Jelaskan alasan ketidakhadiran..." required></textarea>
           </label>
           <div class="field-group">
-            <div class="field-head"><span>📄 Foto Surat <span class="opsional">(wajib)</span></span></div>
+            <div class="field-head"><span>📄 Foto Surat <span class="opsional">(Izin/Sakit boleh menyusul s.d. 31 Des 2026)</span></span></div>
             <input type="file" id="iz-foto" accept="image/*" hidden>
             <button type="button" id="btn-iz-foto" class="photo-btn">Ambil / Pilih Foto Surat</button>
             <div id="iz-preview-wrap" class="preview hidden"><img id="iz-preview" alt="Pratinjau surat"></div>

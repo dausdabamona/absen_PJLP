@@ -755,7 +755,6 @@
       if (!sel.value && !(opt && opt.getAttribute("data-nama"))) { alert("Pilih pegawai terlebih dahulu."); return; }
       if (!$("iz-mulai").value) { alert("Tanggal mulai wajib diisi."); return; }
       if (!$("iz-alasan").value.trim()) { alert("Alasan wajib diisi."); return; }
-      if (!fotoIzinAdmin) { alert("Foto surat wajib dilampirkan."); return; }
       btn.disabled = true; btn.textContent = "Menyimpan...";
       API.post({
         action: "inputIzinAdmin", email: email, password: password, deviceId: "",
