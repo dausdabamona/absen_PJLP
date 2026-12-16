@@ -18,6 +18,7 @@
 const TZ = "GMT+9"; // WIT
 const SHEET_ABSEN = "Absensi";
 const SHEET_JURNAL = "Jurnal";
+const SHEET_JURNAL_PRA = "Jurnal Pra-Kontrak";
 const SHEET_IZIN = "Ketidakhadiran";
 const SHEET_PERANGKAT = "Perangkat";
 const SHEET_MASTER_PJLP = "Data Master PJLP";
@@ -35,6 +36,10 @@ const HEADER_JURNAL = [
   "Timestamp", "Device ID", "Nama", "NIP/ID", "Tanggal", "Jam", "Kegiatan",
   "Foto", "Latitude", "Longitude", "Link Lokasi"
 ];
+// Jurnal PJLP sebelum SPK berlaku: sheet sendiri agar tidak masuk rekap/laporan PJLP.
+// shortcut: satu tanggal untuk semua PJLP, pindah ke Data Master bila tanggal SPK berbeda-beda.
+const TGL_KONTRAK_PJLP = "2026-04-01";
+const HEADER_JURNAL_PRA = HEADER_JURNAL.concat(["Dicatat Pada"]);
 const HEADER_IZIN = [
   "Timestamp", "Device ID", "Nama", "NIP/ID", "Jenis", "Tanggal Mulai",
   "Tanggal Selesai", "Alasan", "Foto Surat"
@@ -150,6 +155,7 @@ function doPost(e) {
       case "inputIzinAdmin":     return inputIzinAdmin(data);
       case "rekapAbsensi":       return rekapData(data, SHEET_ABSEN, HEADER_ABSEN);
       case "rekapJurnal":        return rekapData(data, SHEET_JURNAL, HEADER_JURNAL);
+      case "rekapJurnalPra":     return rekapData(data, SHEET_JURNAL_PRA, HEADER_JURNAL_PRA);
       case "rekapIzin":          return rekapData(data, SHEET_IZIN, HEADER_IZIN);
       case "adminLogin":         return adminLogin(data);
       case "adminData":          return adminData(data);
@@ -265,10 +271,15 @@ function jurnal(data) {
     return simpanFoto(f, dev.nama, fotos.length > 1 ? "jurnal" + (i + 1) : "jurnal", asli);
   }).join("\n");
   const linkLok = (data.lat && data.lng) ? "https://maps.google.com/?q=" + data.lat + "," + data.lng : "";
-  getSheetJurnal().appendRow([
+  const baris = [
     waktu, dev.deviceId, dev.nama, dev.nip, fmt(waktu, "yyyy-MM-dd"), fmt(waktu, "HH:mm:ss"),
     String(data.kegiatan).trim(), fotoUrl, data.lat || "", data.lng || "", linkLok
-  ]);
+  ];
+  if (dev.jenis === "PJLP" && fmt(waktu, "yyyy-MM-dd") < TGL_KONTRAK_PJLP) {
+    getOrCreateSheet(SHEET_JURNAL_PRA, HEADER_JURNAL_PRA).appendRow(baris.concat([asli]));
+    return jsonOutput({ status: "success", message: "Tersimpan sebagai jurnal sebelum kontrak, terpisah dari laporan PJLP." });
+  }
+  getSheetJurnal().appendRow(baris);
   return jsonOutput({ status: "success", message: "Jurnal kegiatan berhasil disimpan." });
 }
 

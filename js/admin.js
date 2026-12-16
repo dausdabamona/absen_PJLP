@@ -699,7 +699,7 @@
   /* ============== Buat Dokumen per PJLP ============== */
   $("dok-pilih").addEventListener("change", function () {
     var ada = !!this.value;
-    ["btn-dok-jurnal", "btn-dok-rekap", "btn-dok-ba", "btn-dok-kuitansi", "btn-dok-slip"].forEach(function (id) { $(id).disabled = !ada; });
+    ["btn-dok-jurnal", "btn-dok-jurnal-pra", "btn-dok-rekap", "btn-dok-ba", "btn-dok-kuitansi", "btn-dok-slip"].forEach(function (id) { $(id).disabled = !ada; });
   });
   function targetTerpilih() {
     var sel = $("dok-pilih"), opt = sel.selectedOptions[0];
@@ -714,6 +714,7 @@
     window.open(halaman, "_blank");
   }
   $("btn-dok-jurnal").addEventListener("click", function () { bukaDokumen("laporan.html"); });
+  $("btn-dok-jurnal-pra").addEventListener("click", function () { bukaDokumen("laporan.html?pra=1"); });
   $("btn-dok-rekap").addEventListener("click", function () { window.open("rekap.html", "_blank"); });
   $("btn-dok-ba").addEventListener("click", function () { bukaDokumen("berita-acara.html"); });
   $("btn-dok-kuitansi").addEventListener("click", function () { bukaDokumen("kuitansi.html"); });

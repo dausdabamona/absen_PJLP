@@ -75,7 +75,7 @@
           <h2 class="seksi-judul">Data Laporan</h2>
           <div id="lap-status" class="status muted">Memuat jurnal perangkat ini...</div>
           <form id="form-lap" autocomplete="off">
-            <label>Bulan<input type="month" id="l-bulan"></label>
+            <label>Bulan <span class="opsional" id="l-bulan-ket"></span><input type="month" id="l-bulan"></label>
             <label>Nama<input type="text" id="l-nama" placeholder="Nama lengkap"></label>
             <label>NIP / ID <span class="opsional">(opsional)</span><input type="text" id="l-nip"></label>
             <label>Jabatan<input type="text" id="l-jabatan" value="PJLP"></label>
@@ -106,7 +106,7 @@
               </div>
             </div>
             <hr class="kop-garis">
-            <div class="lap-judul">Laporan Jurnal Kegiatan Bulanan</div>
+            <div class="lap-judul" id="p-judul">Laporan Jurnal Kegiatan Bulanan</div>
 
             <table class="ident">
               <tr><td>Nama</td><td>:</td><td id="p-nama"></td></tr>
@@ -116,9 +116,11 @@
             </table>
 
             <table class="jurnal">
-              <thead><tr><th style="width:34px;">No</th><th style="width:92px;">Tanggal</th><th style="width:64px;">Jam</th><th>Uraian Kegiatan</th></tr></thead>
+              <thead><tr><th style="width:34px;">No</th><th style="width:92px;">Tanggal</th><th style="width:64px;" id="p-th-jam">Jam</th><th>Uraian Kegiatan</th></tr></thead>
               <tbody id="p-body"></tbody>
             </table>
+
+            <p id="p-catatan" style="display:none;font-size:12px;margin-top:8px;">Catatan: kegiatan di atas dilaksanakan sebelum Surat Perintah Kerja (SPK) PJLP berlaku pada 1 April 2026 dan dicatat kemudian pada tanggal di kolom "Dicatat". Dokumen ini bukan bagian dari laporan pelaksanaan SPK PJLP.</p>
 
             <div id="p-lampiran" style="display:none">
               <div class="lampiran-judul">Lampiran Foto Kegiatan</div>

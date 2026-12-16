@@ -10,6 +10,8 @@
   var BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
   var jurnalRows = [];
+  // laporan.html?pra=1: jurnal sebelum kontrak PJLP, sumber data & cetakannya terpisah
+  var pra = /[?&]pra=1/.test(location.search), AKSI = pra ? "rekapJurnalPra" : "rekapJurnal";
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -41,15 +43,15 @@
     $("p-nama").textContent = $("l-nama").value || "-";
     $("p-nip").textContent = $("l-nip").value || "-";
     $("p-jabatan").textContent = $("l-jabatan").value || "-";
-    $("p-bulan").textContent = namaBulan($("l-bulan").value);
+    $("p-bulan").textContent = pra && !$("l-bulan").value ? "Januari s.d. Maret 2026" : namaBulan($("l-bulan").value);
 
     var data = jurnalBulan();
     if (!data.length) {
-      $("p-body").innerHTML = '<tr><td colspan="4" class="kosong">Tidak ada jurnal kegiatan pada bulan ini.</td></tr>';
+      $("p-body").innerHTML = '<tr><td colspan="4" class="kosong">Tidak ada jurnal kegiatan pada periode ini.</td></tr>';
     } else {
       $("p-body").innerHTML = data.map(function (r, i) {
         return "<tr><td class=\"no\">" + (i + 1) + "</td><td class=\"tgl\">" + esc(fmtTanggal(tgl10(cari(r, ["Tanggal", "Timestamp"])))) +
-          "</td><td class=\"jam\">" + esc(cari(r, ["Jam"])) + "</td><td>" + esc(cari(r, ["Kegiatan"])) + "</td></tr>";
+          "</td><td class=\"jam\">" + esc(pra ? fmtTanggal(tgl10(cari(r, ["Dicatat Pada"]))) : cari(r, ["Jam"])) + "</td><td>" + esc(cari(r, ["Kegiatan"])) + "</td></tr>";
       }).join("");
     }
 
@@ -94,7 +96,16 @@
   $("btn-cetak").addEventListener("click", function () { render(); window.print(); });
 
   // Default
-  $("l-bulan").value = bulanIni();
+  $("l-bulan").value = pra ? "" : bulanIni();
+  if (pra) {
+    document.title = "Catatan Kegiatan Sebelum Kontrak PJLP";
+    $("l-bulan").max = "2026-03"; $("l-bulan").min = "2026-01";
+    $("l-bulan-ket").textContent = "(kosongkan untuk Januari s.d. Maret 2026)";
+    $("l-jabatan").value = ""; $("l-jabatan").placeholder = "Tugas saat itu, mis. Pengemudi";
+    $("p-judul").textContent = "Catatan Kegiatan Sebelum Kontrak PJLP";
+    $("p-th-jam").textContent = "Dicatat"; $("p-th-jam").style.width = "92px";
+    $("p-catatan").style.display = "";
+  }
   $("l-tgl").value = hariIni();
 
   /* ---------- Mode Admin: laporan untuk PJLP lain yg dipilih di panel admin ---------- */
@@ -114,7 +125,7 @@
     if (targetNip && !$("l-nip").value) $("l-nip").value = targetNip;
 
     $("lap-status").textContent = "Memuat jurnal (mode admin)...";
-    API.post({ action: "rekapJurnal", adminPassword: adminPw })
+    API.post({ action: AKSI, adminPassword: adminPw })
       .then(function (res) {
         var semua = (res && res.data) || [];
         jurnalRows = semua.filter(function (r) {
@@ -137,7 +148,7 @@
     }).catch(function () {});
 
     $("lap-status").textContent = "Memuat jurnal perangkat ini...";
-    API.post({ action: "rekapJurnal" })
+    API.post({ action: AKSI })
       .then(function (res) {
         jurnalRows = (res && res.data) || [];
         $("lap-status").textContent = jurnalRows.length
